@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MS Lesion Screening</title>
+<style>
+body { font-family: Arial; margin: 30px; }
+#report { background: #f7f9ff; padding: 15px; border-radius: 8px; width: 420px; }
+label { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h2>🧠 MS Lesion Screening Tool</h2>
+<p>Upload a brain MRI slice (.nii.gz or PNG)</p>
+
+<input type="file" id="file">
+<button onclick="send()">Predict</button>
+
+<hr>
+
+<div id="report" style="display:none;">
+  <h3>📄 AI MRI Report</h3>
+
+  <p><b>MS Probability:</b> <span id="score"></span>%</p>
+  <p><b>Risk Level:</b> <span id="risk"></span></p>
+  <p><b>Radiology Impression:</b> <span id="diagnosis"></span></p>
+  <p><b>Recommendation:</b> <span id="recommend"></span></p>
+
+  <h4>Lesion Activation Map</h4>
+  <img id="heatmap" width="300" style="border:1px solid #888;">
+
+  <p><i>This does not replace official radiologist diagnosis.</i></p>
+</div>
+
+<script>
+async function send() {
+  const file = document.getElementById("file").files[0];
+  let data = new FormData();
+  data.append("file", file);
+
+  const res = await fetch("/predict", { method:"POST", body:data });
+  const j = await res.json();
+
+  document.getElementById("report").style.display = "block";
+  document.getElementById("score").innerText = (j.score*100).toFixed(2);
+  document.getElementById("risk").innerText = j.risk_level;
+  document.getElementById("diagnosis").innerText = j.diagnosis;
+  document.getElementById("recommend").innerText = j.recommendation;
+
+  const bytes = new Uint8Array(j.heatmap.match(/.{2}/g).map(b=>parseInt(b,16)));
+  const blob = new Blob([bytes], {type:"image/png"});
+  document.getElementById("heatmap").src = URL.createObjectURL(blob);
+}
+</script>
+
+</body>
+</html>
